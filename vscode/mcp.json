@@ -1,0 +1,37 @@
+{
+  "servers": {
+    "sonarqube": {
+      "command": "docker",
+      "args": [
+        "run", "--init", "--pull=always", "-i", "--rm",
+        "-e", "SONARQUBE_TOKEN",
+        "-e", "SONARQUBE_ORG",
+        "-e", "SONARQUBE_PROJECT_KEY",
+        "-e", "SONARQUBE_TOOLSETS",
+        "-v", "<ABSOLUTE_PATH_TO_YOUR_PROJECT>:/app/mcp-workspace:rw",
+        "mcp/sonarqube"
+      ],
+      "env": {
+        "SONARQUBE_TOKEN": "${input:SONARQUBE_TOKEN}",
+        "SONARQUBE_ORG": "${input:SONARQUBE_ORG}",
+        "SONARQUBE_PROJECT_KEY": "<YOUR_PROJECT_KEY>",
+        "SONARQUBE_TOOLSETS": "cag"
+      },
+      "type": "stdio"
+    }
+  },
+  "inputs": [
+    {
+      "id": "SONARQUBE_TOKEN",
+      "type": "promptString",
+      "description": "SonarQube Cloud User Token",
+      "password": true
+    },
+    {
+      "id": "SONARQUBE_ORG",
+      "type": "promptString",
+      "description": "SonarQube Cloud Organization Key",
+      "password": false
+    }
+  ]
+}
