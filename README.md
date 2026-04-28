@@ -1,10 +1,15 @@
 # Get up and running with Sonar Context Augmentation and GitHub Copilot in VS Code
 
-## Overview
+## TL;DR overview
 
-AI coding agents generate code without a deep understanding of your project's architecture, quality standards, or framework conventions. [Sonar Context Augmentation](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/context-augmentation) provides the awareness they need. It gives the agent access to your project's module structure, class hierarchies, call flows, and coding guidelines via the [SonarQube MCP Server](https://docs.sonarsource.com/sonarqube-mcp-server). The agent queries these tools before writing code, so that the output follows your project's patterns from the start.
+* Sonar Context Augmentation gives GitHub Copilot in VS Code awareness of your project's architecture, class hierarchies, and coding guidelines through the SonarQube MCP Server.  
+* Covers the Guide stage of the Agent Centric Development Cycle, equipping Copilot's agent mode in VS Code with SonarQube Cloud analysis data before any code is written.  
+* Generated code follows your project's actual module structure and standards from the first prompt, instead of plausible-looking code that does not integrate with the framework.  
+* Implementation adds the SonarQube MCP Server to `.vscode/mcp.json`, mounts the workspace into the Docker container, and configures `.github/copilot-instructions.md` to trigger Context Augmentation tool calls before code generation.
 
-This blueprint walks through the setup for [GitHub Copilot](https://github.com/features/copilot) in [VS Code](https://code.visualstudio.com/). It covers the Guide stage of the [Agent Centric Development Cycle](https://www.sonarsource.com/blog/the-future-is-ac-dc-the-agent-centric-development-cycle/), using [Microsoft's GCToolKit](https://github.com/microsoft/gctoolkit) (a Java library for GC log analysis) as the demo project.
+[AI coding agents](https://www.sonarsource.com/resources/library/what-is-an-ai-agent/) generate code without a deep understanding of your project's architecture, quality standards, or framework conventions. [Sonar Context Augmentation](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/context-augmentation) provides the awareness they need. It gives the agent access to your project's module structure, class hierarchies, call flows, and coding guidelines via the [SonarQube MCP Server](https://docs.sonarsource.com/sonarqube-mcp-server). The agent queries these tools before writing code, so that the output follows your project's patterns from the start.
+
+[This blueprint](https://github.com/sonar-solutions/cag-copilot-vs-code) walks through the setup for [GitHub Copilot](https://github.com/features/copilot) in [VS Code](https://code.visualstudio.com/). It covers the Guide stage of the [Agent Centric Development Cycle](https://www.sonarsource.com/blog/the-future-is-ac-dc-the-agent-centric-development-cycle/), using [Microsoft's GCToolKit](https://github.com/microsoft/gctoolkit) (a Java library for GC log analysis) as the demo project.
 
 ## When to use this
 
@@ -21,7 +26,7 @@ This blueprint walks through the setup for [GitHub Copilot](https://github.com/f
 
 ![Context Augmentation Architecture](screenshots/cag-architecture.png)
 
-The SonarQube MCP Server runs as a Docker container with your workspace mounted therein. When Copilot calls an MCP Context Augmentation tool like `get_current_architecture`, the server queries SonarQube Cloud's API for architecture and guideline data built from your last CI scan, then reads your local workspace for file-level context. Copilot receives the results and generates code informed by your project's actual structure and standards. Single-tool responses typically complete in seconds.
+The SonarQube MCP Server runs as a Docker container with your workspace mounted. When Copilot calls an MCP Context Augmentation tool like `get_current_architecture`, the server queries SonarQube Cloud's API for architecture and guideline data built from your last CI scan, then reads your local workspace for file-level context. Copilot receives the results and generates code informed by your project's actual structure and standards. Single-tool responses typically complete in seconds.
 
 ## Prerequisites
 
@@ -32,7 +37,7 @@ The SonarQube MCP Server runs as a Docker container with your workspace mounted 
 - A completed CI scan (after you have enabled Context Augmentation)  
 - **Docker** up and running  
 - A SonarQube Cloud **user token**. Create one under **My Account \> Security** on SonarQube Cloud. If Context Augmentation was recently enabled, generate a fresh token as older tokens may not carry the required permissions.  
-- Use of a supported language. For full architectural awareness, use Java. Partial support (architecture tools) exists for C\#, Python, JavaScript, and TypeScript, but guidelines work with all languages supported by SonarQube Cloud.
+- Use of a supported language. For full architectural awareness, use [Java](https://www.sonarsource.com/knowledge/languages/java/). Partial support (architecture tools) exists for [C\#](https://www.sonarsource.com/knowledge/languages/csharp/), [Python](https://www.sonarsource.com/knowledge/languages/python/), [JavaScript](https://www.sonarsource.com/knowledge/languages/js/), and [TypeScript](https://www.sonarsource.com/knowledge/languages/ts/), but guidelines work with all [programming languages](https://www.sonarsource.com/knowledge/languages/) supported by SonarQube Cloud.
 
 **Demo project:** to follow along, fork [microsoft/gctoolkit](https://github.com/microsoft/gctoolkit) to your GitHub account, import it into SonarQube Cloud with CI-based analysis, and clone it locally. GCToolKit is a multi-module Java project with class hierarchies, call flows, and annotation-based wiring patterns that exercise Context Augmentation's capabilities.
 
@@ -77,11 +82,11 @@ The scaffolded config:
 }
 ```
 
-This enables you to connect to SonarQube Cloud with the standard MCP toolset (issues, rules, quality gates). To enable Context Augmentation, you need three additional pieces which we add in Step 2\.
+This enables you to connect to SonarQube Cloud with the standard MCP toolset (issues, rules, quality gates). To enable Context Augmentation, you need two additional pieces which we add in Step 2\.
 
 ## Step 2 — Enable Context Augmentation
 
-Context Augmentation requires three additions to the base config: a volume mount so the server can read your local files, a project key to identify which SonarQube Cloud project to pull context from, and `SONARQUBE_TOOLSETS` set to `"cag"` so that the server loads the architecture and guideline tools. Note that `SONARQUBE_TOOLSETS` is optional, as the default includes every toolset (including Context Augmentation) and, if explicitly set, will restrict which tools appear.
+Context Augmentation requires two additions to the base config: a volume mount so the server can read your local files, and a project key to identify which SonarQube Cloud project to pull context from. Note that `SONARQUBE_TOOLSETS` is an optional addition, as the default includes every toolset (including Context Augmentation) and, if explicitly set to “`cag`”, will restrict which tools appear.
 
 Update your `.vscode/mcp.json` to match this:
 
@@ -130,7 +135,7 @@ Make sure to populate these placeholders:
 - `<ABSOLUTE_PATH_TO_YOUR_PROJECT>` — the full path to your project on disk (e.g., `/Users/dev/gctoolkit`). Docker requires absolute paths; relative paths like `./` will fail silently. This mount allows the server to correlate SonarQube Cloud data with your local files.  
 - `<YOUR_PROJECT_KEY>` — your SonarQube Cloud project key, found on the **Project Information** page or in `sonar-project.properties`.
 
-The token and org key use `${input:}` variables, so VS Code prompts for them at startup rather than storing them in the file. Alternatively, if you prefer not to use `${input:}` prompts, the token and org key can be exported in your shell and referenced with `${env:SONARQUBE_TOKEN}` and `${env:SONARQUBE_ORG}`in the config.
+The token and org key use `${input:}` variables, so VS Code prompts for them at startup rather than storing them in the file. Alternatively, if you prefer not to use `${input:}` prompts, the token and org key can be exported in your shell and referenced with `${env:SONARQUBE_TOKEN}` and `${env:SONARQUBE_ORG}` in the config.
 
 For SonarQube Cloud in the US region, add `-e`, `"SONARQUBE_URL"` to the args and `"SONARQUBE_URL": "https://sonarqube.us"` to the env block. EU-region users don't need `SONARQUBE_URL`.
 
@@ -358,7 +363,7 @@ provides com.microsoft.gctoolkit.aggregator.Aggregation with
          com.microsoft.gctoolkit.sample.aggregation.GCPauseDistributionSummary;
 ```
 
-Without Context Augmentation, the same prompt produces code that doesn’t integrate with GCToolKit’s framework: incorrect package structure, a single class instead of the three-class pattern, missing `@Collates`/`@Aggregates` annotations, wrong event types, and no ServiceLoader registration. The code might compile, but it likely won’t work at runtime.
+Without Context Augmentation, the same prompt produces code that doesn’t integrate with GCToolKit’s framework: incorrect package structure, a single class instead of the three-class pattern, missing `@Collates`/`@Aggregates` annotations, wrong event types, and no ServiceLoader registration. The code might compile, but it likely won’t integrate at runtime.
 
 ## Verify the setup
 
@@ -375,7 +380,7 @@ The two config files set up during this workflow are `.vscode/mcp.json` (refer t
 - Context Augmentation is in open beta; consult the [product release lifecycle](https://docs.sonarsource.com/sonarqube-cloud/appendices/product-release-lifecycle/) for more information.  
 - Context Augmentation is available in SonarQube Cloud currently, and not yet available in SonarQube Server.  
 - Requires a [Team or Enterprise plan](https://www.sonarsource.com/plans-and-pricing/sonarcloud/).  
-- Full architectural awareness (call flows, type hierarchies, semantic search) is available for Java. Partial support (architecture tools) is available for C\#, Python, JavaScript, and TypeScript. Guidelines are available for all languages supported by SonarQube Cloud.  
+- Full architectural awareness (call flows, type hierarchies, semantic search) is available for Java. Partial support (architecture tools) is available for C\#, Python, JavaScript, and TypeScript. Guidelines are available for all programming languages supported by SonarQube Cloud.  
 - MCP tools only surface in Copilot's Agent mode.   
 - The [embedded Cloud MCP endpoint](https://www.sonarsource.com/blog/announcing-native-mcp-server-in-sonarqube-cloud) does not currently support Context Augmentation because it has no filesystem access. The workspace volume mount requires the self-hosted Docker container.  
 - Docker requires an absolute path for the `-v` bind mount. Relative paths (`./`, `../`) will fail silently.  
