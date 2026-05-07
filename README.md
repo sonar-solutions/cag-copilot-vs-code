@@ -1,5 +1,7 @@
 # Get up and running with Sonar Context Augmentation and GitHub Copilot in VS Code
 
+> Last verified: May 2026
+
 ## TL;DR overview
 
 * Sonar Context Augmentation gives GitHub Copilot in VS Code awareness of your project's architecture, class hierarchies, and coding guidelines through the SonarQube MCP Server.  
